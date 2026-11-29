@@ -1,5 +1,6 @@
 var app = require('http').createServer(response);
 var fs = require('fs');
+var path = require('path');
 var io = require('socket.io')(app);
 
 
@@ -7,22 +8,22 @@ app.listen(3000);
 console.log("App running...");
 
 function response(req, res) {
-
- var file = "";
- if (req.url == "/") {
-     file = __dirname + '/index.html';
- } else {
-     file = __dirname + req.url;
+ var urlPath = (req.url || '/').split('?')[0];
+ var relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+ var file = path.resolve(__dirname, relPath);
+ if (!file.startsWith(__dirname + path.sep)) {
+     res.writeHead(403);
+     return res.end('Forbidden');
  }
 
  fs.readFile(file, function (err, data) {
      if (err) {
-          res.writeHead(500);
-          res.end('Failed to load file index.html');
+          res.writeHead(404);
+          return res.end('Failed to load file');
      }
 
- res.writeHead(200);
-  res.end(data);
+     res.writeHead(200);
+     res.end(data);
  });
 }
 
